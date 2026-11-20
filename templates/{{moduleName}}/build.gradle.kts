@@ -14,7 +14,7 @@ plugins {
 spotubePlugin {
     name = "{{serviceDisplayNameKotlin}}"
     version = "0.1.0"
-    apiVersion = "0.1.0"
+    apiVersion = "0.2.0"
     description = "Spotube music service provider plugin for {{serviceDisplayNameKotlin}}"
     author = "{{authorGroupKotlin}}"
     contact = "{{contactKotlin}}"
@@ -23,7 +23,8 @@ spotubePlugin {
     capabilities = listOf(
         PluginCapability.NETWORK_REQUESTS,
         PluginCapability.PERSISTENT_STORAGE,
-        PluginCapability.WEBVIEW
+        PluginCapability.WEBVIEW,
+        {{#includeNewPipe}}PluginCapability.NEWPIPE,{{/includeNewPipe}}
     )
     abilities = listOf(
         {{#includeMetadata}}PluginAbility.METADATA,{{/includeMetadata}}

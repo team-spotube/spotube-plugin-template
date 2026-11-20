@@ -31,6 +31,7 @@ jobs:
             --repository=https://github.com/team-spotube/spotube-plugin-template \
             --bugs=https://github.com/team-spotube/spotube-plugin-template/issues \
             --capabilities=metadata,audio,lyrics,scrobble \
+            --newpipe \
             --cookie-domains=example.com,*.example.com \
             --output=spotube_plugin_ci_test
           jbang create@. \
@@ -58,6 +59,8 @@ jobs:
           assert 'repository = "https://github.com/team-spotube/spotube-plugin-template"' in build_file
           assert 'bugs = "https://github.com/team-spotube/spotube-plugin-template/issues"' in build_file
           assert 'PluginCapability.NETWORK_REQUESTS' in build_file
+          assert 'apiVersion = "0.2.0"' in build_file
+          assert 'PluginCapability.NEWPIPE' in build_file
           assert 'PluginAbility.METADATA' in build_file
           assert 'PluginAbility.AUDIO' in build_file
           assert 'PluginAbility.LYRICS' in build_file
@@ -74,13 +77,20 @@ jobs:
           assert (module / "src/jvmTest/kotlin/io/github/test/spotube_plugin_ci_test/scrobble/RealScrobbleAPITest.kt").is_file()
           assert not (module / "plugin.json").exists()
           assert (root / "settings.gradle.kts").is_file()
+          assert 'zipline.take<NewPipeAPI>(NewPipeAPI_SERVICE_NAME)' in (module / "src/jsMain/kotlin/io/github/test/spotube_plugin_ci_test/js.kt").read_text()
+          service = (module / "src/commonMain/kotlin/io/github/test/spotube_plugin_ci_test/core/CiTest.kt").read_text()
+          assert 'val newPipeAPI: NewPipeAPI' in service
           assert 'include(":spotube_plugin_ci_test")' in (root / "settings.gradle.kts").read_text()
           build_file = (module / "build.gradle.kts").read_text()
           assert 'mainFunction.set("io.github.test.spotube_plugin_ci_test.main")' in build_file
           js_entry = (module / "src/jsMain/kotlin/io/github/test/spotube_plugin_ci_test/js.kt").read_text()
           assert 'zipline.bind<LyricsAPI>(LyricsAPI_SERVICE_NAME, RealLyricsAPI())' in js_entry
-          assert 'zipline.bind<ScrobbleAPI>(ScrobbleAPI_SERVICE_NAME, RealScrobbleAPI())' in js_entry
           versions = (root / "gradle/libs.versions.toml").read_text()
+          assert 'spotube-gradle = "0.3.0"' in versions
+          assert 'spotube-plugin-interfaces = "0.2.0"' in versions
+          assert 'zipline.bind<ScrobbleAPI>(ScrobbleAPI_SERVICE_NAME, RealScrobbleAPI())' in js_entry
+          assert 'kotlin = "2.4.21"' in versions
+          assert 'ziplineVersion = "1.28.0"' in versions
           assert 'id = "org.spotube.gradle-plugin"' in versions
           assert 'module = "org.spotube.spotube:plugin_interfaces"' in versions
           assert 'import org.spotube.PluginAbility' in build_file
@@ -96,6 +106,7 @@ jobs:
           assert not (lyrics_module / "src/commonMain/kotlin/io/github/test/spotube_plugin_ci_lyrics/audio").exists()
           assert not (lyrics_module / "src/jvmTest/kotlin/io/github/test/spotube_plugin_ci_lyrics/metadata").exists()
           lyrics_js = (lyrics_module / "src/jsMain/kotlin/io/github/test/spotube_plugin_ci_lyrics/js.kt").read_text()
+          assert "NewPipeAPI" not in lyrics_js
           assert "RealLyricsAPI" in lyrics_js and "RealScrobbleAPI" in lyrics_js
           assert "RealMetadataAlbumAPI" not in lyrics_js and "RealAudioAPI" not in lyrics_js
           PY

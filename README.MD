@@ -29,13 +29,14 @@ jbang GenerateKmpPlugin.kt \
   --repository https://github.com/owner/spotube-plugin-lastfm \
   --bugs https://github.com/owner/spotube-plugin-lastfm/issues \
   --capabilities metadata,audio,lyrics,scrobble \
+  --newpipe \
   --cookie-domains last.fm,www.last.fm \
   --output spotube_plugin_lastfm
 ```
 
-The contact can be an email address or maintainer label. Repository and bugs URLs must be HTTP or HTTPS. `--capabilities` accepts a comma-separated, non-empty combination of `metadata`, `audio`, `lyrics`, and `scrobble`; `--bugs` may be omitted to use the repository's `/issues` URL. Existing output directories are not overwritten. The default output is `./spotube_plugin_<service-id>`.
+The contact can be an email address or maintainer label. Repository and bugs URLs must be HTTP or HTTPS. `--capabilities` accepts a comma-separated, non-empty combination of `metadata`, `audio`, `lyrics`, and `scrobble`. Optional `--newpipe` adds `PluginCapability.NEWPIPE` and wires `NewPipeAPI` into the generated provider client for fallback YouTube searches and stream extraction. The generated project targets plugin API `0.2.0` and Spotube Gradle plugin `0.3.0`. `--bugs` may be omitted to use the repository's `/issues` URL. Existing output directories are not overwritten. The default output is `./spotube_plugin_<service-id>`.
 
-`--cookie-domains` sets `cookieDomains` in the generated `spotubePlugin {}` block: the hosts whose WebView cookies the plugin reads (`getCookies`) or whose pages it runs scripts on (`evaluateJavaScript`). Spotube (plugin API 0.1.0) refuses both for any host not listed. `example.com` matches only that host and `*.example.com` only its subdomains; list both if you need both. Omit the option if the plugin doesn't log in through the WebView; you can edit the list later in the module's `build.gradle.kts`.
+`--cookie-domains` sets `cookieDomains` in the generated `spotubePlugin {}` block: the hosts whose WebView cookies the plugin reads (`getCookies`) or whose pages it runs scripts on (`evaluateJavaScript`). Spotube (current plugin API 0.2.0) refuses both for any host not listed. `example.com` matches only that host and `*.example.com` only its subdomains; list both if you need both. Omit the option if the plugin doesn't log in through the WebView; you can edit the list later in the module's `build.gradle.kts`.
 
 ## JBang catalog
 

@@ -6,6 +6,10 @@ import org.spotube.plugin_interfaces.host_apis.HttpClientAPI
 import org.spotube.plugin_interfaces.host_apis.HttpClientAPI_SERVICE_NAME
 import org.spotube.plugin_interfaces.host_apis.PersistedStorageAPI
 import org.spotube.plugin_interfaces.host_apis.PersistedStorageAPI_SERVICE_NAME
+{{#includeNewPipe}}
+import org.spotube.plugin_interfaces.host_apis.NewPipeAPI
+import org.spotube.plugin_interfaces.host_apis.NewPipeAPI_SERVICE_NAME
+{{/includeNewPipe}}
 import org.spotube.plugin_interfaces.host_apis.WebViewAPI
 import org.spotube.plugin_interfaces.host_apis.WebViewAPI_SERVICE_NAME
 import org.spotube.plugin_interfaces.plugin_apis.core.CoreAPI
@@ -62,8 +66,12 @@ fun main() {
         val httpClient = zipline.take<HttpClientAPI>(HttpClientAPI_SERVICE_NAME)
         val webview = zipline.take<WebViewAPI>(WebViewAPI_SERVICE_NAME)
         val storage = zipline.take<PersistedStorageAPI>(PersistedStorageAPI_SERVICE_NAME)
+        {{#includeNewPipe}}val newPipeAPI = zipline.take<NewPipeAPI>(NewPipeAPI_SERVICE_NAME){{/includeNewPipe}}
 
-        val client = {{serviceClassName}}(httpClient)
+        val client = {{serviceClassName}}(
+            httpClientAPI = httpClient,
+            {{#includeNewPipe}}newPipeAPI = newPipeAPI,{{/includeNewPipe}}
+        )
         zipline.bind<CoreAPI>(CoreAPI_SERVICE_NAME, RealCoreAPI(webview, storage, client))
 
         {{#includeMetadata}}zipline.bind<MetadataAlbumAPI>(MetadataAlbumAPI_SERVICE_NAME, RealMetadataAlbumAPI(client))

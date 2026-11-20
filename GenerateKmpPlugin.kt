@@ -48,6 +48,7 @@ private data class PluginConfig(
     val repositoryUrl: String,
     val bugsUrl: String,
     val features: Set<PluginFeature>,
+    val includeNewPipe: Boolean,
     val cookieDomains: List<String>,
 ) {
     val moduleName: String = "spotube_plugin_$serviceId"
@@ -77,10 +78,11 @@ private data class PluginConfig(
         "includeAudio" to (PluginFeature.AUDIO in features),
         "includeLyrics" to (PluginFeature.LYRICS in features),
         "includeScrobble" to (PluginFeature.SCROBBLE in features),
+        "includeNewPipe" to includeNewPipe,
         "versions" to mapOf(
-            "kotlin" to "2.3.21",
-            "ktor" to "3.4.3",
-            "serialization" to "1.10.0",
+            "kotlin" to "2.4.21",
+            "ktor" to "3.5.1",
+            "serialization" to "1.11.0",
         ),
         "serviceDisplayNameKotlin" to jsonStringContent(serviceDisplayName),
         "authorGroupKotlin" to jsonStringContent(authorGroup),
@@ -122,6 +124,9 @@ class GenerateKmpPluginCommand : Callable<Int> {
         description = ["Comma-separated plugin APIs: metadata,audio,lyrics,scrobble (default: metadata,audio)."],
     )
     var capabilities: MutableList<String> = mutableListOf()
+
+    @field:Option(names = ["--newpipe"], description = ["Enable the host-provided NewPipe API for fallback YouTube searches and stream extraction."])
+    var newPipe: Boolean = false
 
     @field:Option(
         names = ["--cookie-domains"],
@@ -171,6 +176,7 @@ class GenerateKmpPluginCommand : Callable<Int> {
         println("✅ Generated Spotube Plugin Scaffold: '${config.moduleName}'")
         println("📁 Directory: $destination")
         println("🔌 APIs: ${config.features.joinToString { it.optionName }}")
+        println("♻️ NewPipe fallback: ${if (config.includeNewPipe) "enabled" else "disabled"}")
         println("🍪 Cookie domains: ${config.cookieDomains.ifEmpty { listOf("none") }.joinToString()}")
         println("📄 Files: $generatedFileCount")
         println()
@@ -206,8 +212,9 @@ class GenerateKmpPluginCommand : Callable<Int> {
         val contactValue = prompt(contact, "Enter Contact (e.g., maintainer email):")
         val repositoryValue = prompt(repositoryUrl, "Enter Repository URL (HTTP or HTTPS):")
         val bugsDefault = "${repositoryValue.trimEnd('/').removeSuffix(".git")}/issues"
-        val canDeriveBugsNonInteractively = bugsUrl == null && service != null && author != null &&
+        val hasRequiredCliInputs = service != null && author != null &&
             this.displayName != null && contact != null && repositoryUrl != null && capabilities.isNotEmpty()
+        val canDeriveBugsNonInteractively = bugsUrl == null && hasRequiredCliInputs
         val bugsValue = if (canDeriveBugsNonInteractively) {
             bugsDefault
         } else {
@@ -225,9 +232,11 @@ class GenerateKmpPluginCommand : Callable<Int> {
             parseFeatures(entered.ifBlank { "metadata,audio" }.split(','))
         }
 
+        val includeNewPipe = newPipe
+
         val cookieDomainValues = when {
             cookieDomains != null -> cookieDomains!!
-            canDeriveBugsNonInteractively -> emptyList()
+            hasRequiredCliInputs -> emptyList()
             else -> {
                 println("WebView login: list the hosts whose cookies you read with getCookies() or whose pages")
                 println("you run evaluateJavaScript() on, e.g. accounts.example.com or *.example.com.")
@@ -243,6 +252,7 @@ class GenerateKmpPluginCommand : Callable<Int> {
             repositoryUrl = repositoryValue,
             bugsUrl = bugsValue,
             features = selectedFeatures,
+            includeNewPipe = includeNewPipe,
             cookieDomains = cookieDomainValues,
         )
     }
@@ -466,6 +476,10 @@ private fun validateGeneratedProject(destination: File, config: PluginConfig) {
         "generated Spotube plugin cookieDomains do not match the requested cookie domains."
     }
 
+    require(("PluginCapability.NEWPIPE" in moduleBuildFile) == config.includeNewPipe) {
+        "generated Spotube plugin NewPipe capability does not match the requested option."
+    }
+
     val classFile = File(moduleRoot, "src/commonMain/kotlin/${config.packagePath}/core/${config.serviceClassName}.kt")
     require(classFile.isFile) { "generated service class is missing from the expected package path." }
     require("include(\":${config.moduleName}\")" in File(destination, "settings.gradle.kts").readText()) {
@@ -473,6 +487,11 @@ private fun validateGeneratedProject(destination: File, config: PluginConfig) {
     }
     require("mainFunction.set(\"${config.packageName}.main\")" in moduleBuildFile) {
         "generated Zipline entry point does not match the requested package."
+    }
+
+    val jsEntry = File(moduleRoot, "src/jsMain/kotlin/${config.packagePath}/js.kt").readText()
+    require(("zipline.take<NewPipeAPI>" in jsEntry) == config.includeNewPipe) {
+        "generated NewPipe host API binding does not match the requested option."
     }
 
     destination.walkTopDown().filter { it.isFile && isTextFileForValidation(it) }.forEach { file ->
