@@ -78,7 +78,9 @@ jobs:
           assert not (module / "plugin.json").exists()
           assert (root / "settings.gradle.kts").is_file()
           assert 'zipline.take<NewPipeAPI>(NewPipeAPI_SERVICE_NAME)' in (module / "src/jsMain/kotlin/io/github/test/spotube_plugin_ci_test/js.kt").read_text()
+          assert 'zipline.take<WebSocketAPI>(WebSocketAPI_SERVICE_NAME)' in (module / "src/jsMain/kotlin/io/github/test/spotube_plugin_ci_test/js.kt").read_text()
           service = (module / "src/commonMain/kotlin/io/github/test/spotube_plugin_ci_test/core/CiTest.kt").read_text()
+          assert 'val webSocketAPI: WebSocketAPI? = null' in service
           assert 'val newPipeAPI: NewPipeAPI' in service
           assert 'include(":spotube_plugin_ci_test")' in (root / "settings.gradle.kts").read_text()
           build_file = (module / "build.gradle.kts").read_text()
@@ -87,7 +89,7 @@ jobs:
           assert 'zipline.bind<LyricsAPI>(LyricsAPI_SERVICE_NAME, RealLyricsAPI())' in js_entry
           versions = (root / "gradle/libs.versions.toml").read_text()
           assert 'spotube-gradle = "0.3.0"' in versions
-          assert 'spotube-plugin-interfaces = "0.2.0"' in versions
+          assert 'spotube-plugin-interfaces = "0.2.1"' in versions
           assert 'zipline.bind<ScrobbleAPI>(ScrobbleAPI_SERVICE_NAME, RealScrobbleAPI())' in js_entry
           assert 'kotlin = "2.4.21"' in versions
           assert 'ziplineVersion = "1.28.0"' in versions
