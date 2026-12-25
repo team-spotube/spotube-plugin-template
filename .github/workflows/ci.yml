@@ -32,6 +32,7 @@ jobs:
             --bugs=https://github.com/team-spotube/spotube-plugin-template/issues \
             --capabilities=metadata,audio,lyrics,scrobble \
             --newpipe \
+            --configurable \
             --cookie-domains=example.com,*.example.com \
             --output=spotube_plugin_ci_test
           jbang create@. \
@@ -59,7 +60,8 @@ jobs:
           assert 'repository = "https://github.com/team-spotube/spotube-plugin-template"' in build_file
           assert 'bugs = "https://github.com/team-spotube/spotube-plugin-template/issues"' in build_file
           assert 'PluginCapability.NETWORK_REQUESTS' in build_file
-          assert 'apiVersion = "0.2.0"' in build_file
+          assert 'apiVersion = "0.3.0"' in build_file
+          assert 'configurable = true' in build_file
           assert 'PluginCapability.NEWPIPE' in build_file
           assert 'PluginAbility.METADATA' in build_file
           assert 'PluginAbility.AUDIO' in build_file
@@ -88,8 +90,10 @@ jobs:
           js_entry = (module / "src/jsMain/kotlin/io/github/test/spotube_plugin_ci_test/js.kt").read_text()
           assert 'zipline.bind<LyricsAPI>(LyricsAPI_SERVICE_NAME, RealLyricsAPI())' in js_entry
           versions = (root / "gradle/libs.versions.toml").read_text()
-          assert 'spotube-gradle = "0.3.0"' in versions
-          assert 'spotube-plugin-interfaces = "0.2.1"' in versions
+          assert 'spotube-gradle = "0.4.0"' in versions
+          assert 'spotube-plugin-interfaces = "0.3.0"' in versions
+          assert 'override suspend fun configure()' in (module / "src/commonMain/kotlin/io/github/test/spotube_plugin_ci_test/core/RealCoreAPI.kt").read_text()
+          assert 'override suspend fun search(query: String)' in (module / "src/commonMain/kotlin/io/github/test/spotube_plugin_ci_test/audio/RealAudioAPI.kt").read_text()
           assert 'zipline.bind<ScrobbleAPI>(ScrobbleAPI_SERVICE_NAME, RealScrobbleAPI())' in js_entry
           assert 'kotlin = "2.4.21"' in versions
           assert 'ziplineVersion = "1.28.0"' in versions
@@ -111,6 +115,8 @@ jobs:
           assert "NewPipeAPI" not in lyrics_js
           assert "RealLyricsAPI" in lyrics_js and "RealScrobbleAPI" in lyrics_js
           assert "RealMetadataAlbumAPI" not in lyrics_js and "RealAudioAPI" not in lyrics_js
+          assert 'configurable = false' in (lyrics_module / "build.gradle.kts").read_text()
+          assert 'override suspend fun configure()' not in (lyrics_module / "src/commonMain/kotlin/io/github/test/spotube_plugin_ci_lyrics/core/RealCoreAPI.kt").read_text()
           PY
 
       - name: Verify generated Gradle wrapper

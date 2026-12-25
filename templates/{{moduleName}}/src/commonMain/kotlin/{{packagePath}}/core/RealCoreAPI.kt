@@ -33,4 +33,13 @@ class RealCoreAPI(
     override suspend fun logout() {
         TODO("Implement provider logout")
     }
+{{#configurable}}
+
+    override suspend fun configure() {
+        // Render a settings UI with webViewAPI.navigateToHTML(...) and wait for either
+        // webViewAPI.postMessagesFlow() or webViewAPI.webviewClosedFlow(), then persist
+        // settings in storage and call webViewAPI.exitWebView().
+        TODO("Implement WebView configuration flow")
+    }
+{{/configurable}}
 }

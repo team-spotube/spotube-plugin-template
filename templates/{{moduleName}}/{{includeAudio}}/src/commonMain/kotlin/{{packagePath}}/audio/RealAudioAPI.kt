@@ -19,4 +19,7 @@ class RealAudioAPI(
 
     override suspend fun getStreamsOfAudioSource(source: AudioSource.Basic): List<AudioSource.Streamed> =
         TODO("Resolve playable streams for a provider audio source")
+
+    override suspend fun search(query: String): List<AudioSource> =
+        TODO("Search provider audio sources for manual alternative track matching, or return emptyList()")
 }

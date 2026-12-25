@@ -14,7 +14,7 @@ plugins {
 spotubePlugin {
     name = "{{serviceDisplayNameKotlin}}"
     version = "0.1.0"
-    apiVersion = "0.2.0"
+    apiVersion = "0.3.0"
     description = "Spotube music service provider plugin for {{serviceDisplayNameKotlin}}"
     author = "{{authorGroupKotlin}}"
     contact = "{{contactKotlin}}"
@@ -36,6 +36,8 @@ spotubePlugin {
     // scripts on (webViewAPI.evaluateJavaScript). Spotube refuses both for any other host.
     // "example.com" matches only that host; "*.example.com" matches its subdomains, not example.com.
     cookieDomains = {{cookieDomainsKotlin}}
+    // Set to true and override CoreAPI.configure() to show a Configure button in Spotube.
+    configurable = {{configurable}}
     license = "AGPL-3.0-or-later"
 }
 

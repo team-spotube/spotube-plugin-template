@@ -49,6 +49,7 @@ private data class PluginConfig(
     val bugsUrl: String,
     val features: Set<PluginFeature>,
     val includeNewPipe: Boolean,
+    val configurable: Boolean,
     val cookieDomains: List<String>,
 ) {
     val moduleName: String = "spotube_plugin_$serviceId"
@@ -79,10 +80,11 @@ private data class PluginConfig(
         "includeLyrics" to (PluginFeature.LYRICS in features),
         "includeScrobble" to (PluginFeature.SCROBBLE in features),
         "includeNewPipe" to includeNewPipe,
+        "configurable" to configurable,
         "versions" to mapOf(
             "kotlin" to "2.4.21",
-            "ktor" to "3.5.1",
-            "serialization" to "1.11.0",
+            "ktor" to "3.6.2",
+            "serialization" to "1.13.0",
         ),
         "serviceDisplayNameKotlin" to jsonStringContent(serviceDisplayName),
         "authorGroupKotlin" to jsonStringContent(authorGroup),
@@ -127,6 +129,9 @@ class GenerateKmpPluginCommand : Callable<Int> {
 
     @field:Option(names = ["--newpipe"], description = ["Enable the host-provided NewPipe API for fallback YouTube searches and stream extraction."])
     var newPipe: Boolean = false
+
+    @field:Option(names = ["--configurable"], description = ["Declare configurable = true and scaffold a CoreAPI.configure() WebView settings stub."])
+    var configurable: Boolean = false
 
     @field:Option(
         names = ["--cookie-domains"],
@@ -177,6 +182,7 @@ class GenerateKmpPluginCommand : Callable<Int> {
         println("📁 Directory: $destination")
         println("🔌 APIs: ${config.features.joinToString { it.optionName }}")
         println("♻️ NewPipe fallback: ${if (config.includeNewPipe) "enabled" else "disabled"}")
+        println("⚙️ Configurable: ${if (config.configurable) "enabled" else "disabled"}")
         println("🍪 Cookie domains: ${config.cookieDomains.ifEmpty { listOf("none") }.joinToString()}")
         println("📄 Files: $generatedFileCount")
         println()
@@ -253,6 +259,7 @@ class GenerateKmpPluginCommand : Callable<Int> {
             bugsUrl = bugsValue,
             features = selectedFeatures,
             includeNewPipe = includeNewPipe,
+            configurable = configurable,
             cookieDomains = cookieDomainValues,
         )
     }
@@ -478,6 +485,10 @@ private fun validateGeneratedProject(destination: File, config: PluginConfig) {
 
     require(("PluginCapability.NEWPIPE" in moduleBuildFile) == config.includeNewPipe) {
         "generated Spotube plugin NewPipe capability does not match the requested option."
+    }
+
+    require("configurable = ${config.configurable}" in moduleBuildFile) {
+        "generated Spotube plugin configurable flag does not match the requested option."
     }
 
     val classFile = File(moduleRoot, "src/commonMain/kotlin/${config.packagePath}/core/${config.serviceClassName}.kt")
